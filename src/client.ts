@@ -115,9 +115,39 @@ export class MetadataClient {
       'searchTracks',
       searchVariables(query, limit),
     );
-    return response.data.searchV2.tracksV2.items
+    const tracks = response.data.searchV2.tracksV2.items
       .filter((wrapper) => !isNotFound(wrapper.item.data))
       .map((wrapper) => wrapper.item.data as Track);
+
+    const albumUris = [
+      ...new Set(
+        tracks
+          .filter((track) => track.playcount == null)
+          .map((track) => track.albumOfTrack.uri),
+      ),
+    ];
+    const playcounts = new Map<string, string>();
+    const batchSize = 4;
+
+    for (let index = 0; index < albumUris.length; index += batchSize) {
+      const results = await Promise.allSettled(
+        albumUris.slice(index, index + batchSize).map((uri) => this.getAlbum(uri)),
+      );
+      for (const result of results) {
+        if (result.status === 'fulfilled') {
+          for (const { track } of result.value.tracksV2?.items ?? []) {
+            if (track.playcount !== undefined) {
+              playcounts.set(track.uri, track.playcount);
+            }
+          }
+        }
+      }
+    }
+
+    return tracks.map((track) => ({
+      ...track,
+      playcount: track.playcount ?? playcounts.get(track.uri),
+    }));
   }
 
   async searchPlaylists(query: string, limit: number): Promise<PlaylistSearchItem[]> {

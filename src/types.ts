@@ -137,7 +137,7 @@ export type Track = {
   id: string;
   name: string;
   playability: Playability;
-  playcount: string;
+  playcount?: string;
   trackNumber: number;
   uri: string;
 };

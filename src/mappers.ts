@@ -95,6 +95,15 @@ export const mapAlbumResponseToRef = (
   source: { provider: PROVIDER_ID, id: wrapper.data.uri },
 });
 
+const mapStreamCount = (playcount?: string) => {
+  if (typeof playcount !== 'string' || !/^\d+$/.test(playcount)) {
+    return {};
+  }
+
+  const count = Number(playcount);
+  return Number.isSafeInteger(count) ? { spotifyStreamCount: count } : {};
+};
+
 export const mapTrackToNuclearTrack = (
   track: SourceTrack,
 ): NuclearTrack => ({
@@ -110,6 +119,7 @@ export const mapTrackToNuclearTrack = (
     source: { provider: PROVIDER_ID, id: track.albumOfTrack.uri },
   },
   durationMs: track.duration.totalMilliseconds,
+  ...mapStreamCount(track.playcount),
   trackNumber: track.trackNumber,
   disc: String(track.discNumber),
   artwork: mapCoverArtToArtwork(track.albumOfTrack.coverArt?.sources),
@@ -129,6 +139,7 @@ export const mapTopTrackToTrackRef = (
   topTrack: ArtistTopTrack,
 ): TrackRef => ({
   title: topTrack.track.name,
+  ...mapStreamCount(topTrack.track.playcount),
   artists: topTrack.track.artists.items.map(mapArtistSimplifiedToRef),
   artwork: mapCoverArtToArtwork(topTrack.track.albumOfTrack.coverArt?.sources),
   source: { provider: PROVIDER_ID, id: topTrack.track.uri },
@@ -161,6 +172,7 @@ export const mapAlbumUnionToAlbum = (
     title: track.name,
     artists: track.artists.items.map(mapArtistSimplifiedToRef),
     durationMs: track.duration.totalMilliseconds,
+    ...mapStreamCount(track.playcount),
     artwork: mapCoverArtToArtwork(track.albumOfTrack?.coverArt?.sources),
     source: { provider: PROVIDER_ID, id: track.uri },
   })) ?? [],
